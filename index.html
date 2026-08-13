@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蕾儿乔什看世界 · 百国旅行行程</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --bg: #0f1419; --panel: #1a2332; --panel-2: #243044; --text: #e8eef7;
+      --muted: #93a4bd; --accent: #e07a5f; --accent-2: #81b29a; --border: #334155;
+      --radius: 12px; --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --middle-east: #f4a261; --caucasus: #e9c46a; --seasia: #2a9d8f;
+      --southasia: #e76f51; --eastasia: #5eb3ff; --americas: #9cf0a4;
+      --polar: #d2a8ff; --china: #ffb4a0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #0b1017 0%, #121826 40%, #0f1419 100%);
+      color: var(--text); line-height: 1.6;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; }
+    .subtitle { color: var(--muted); font-size: 0.96rem; max-width: 960px; }
+    .subtitle a { color: var(--accent-2); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 24px 0 28px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+    .card .label { color: var(--muted); font-size: 0.82rem; }
+    .card .value { margin-top: 6px; font-size: 1.12rem; font-weight: 600; }
+    .note {
+      background: rgba(224,122,95,0.08); border: 1px solid rgba(224,122,95,0.35);
+      border-radius: var(--radius); padding: 14px 16px; color: #f6d5b8; margin-bottom: 24px; font-size: 0.92rem;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .toolbar label { color: var(--muted); font-size: 0.9rem; }
+    select, input[type="search"] {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; font-size: 0.92rem;
+    }
+    input[type="search"] { min-width: 220px; flex: 1; }
+    .trip-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+    .trip-nav a {
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; font-size: 0.86rem; color: var(--muted); text-decoration: none;
+    }
+    .trip-nav a:hover { border-color: rgba(129,178,154,0.5); color: var(--accent-2); background: rgba(129,178,154,0.1); }
+    .trip-section { margin-bottom: 40px; scroll-margin-top: 20px; }
+    .trip-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 16px; margin-bottom: 12px; }
+    .trip-header h2 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    .trip-header .meta { color: var(--muted); font-size: 0.88rem; }
+    .table-wrap {
+      overflow: auto; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 1020px; font-size: 0.91rem; }
+    thead th {
+      position: sticky; top: 0; background: #1f2a3d; color: var(--muted); text-align: left;
+      padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; z-index: 1;
+    }
+    tbody td { padding: 11px 14px; border-bottom: 1px solid rgba(51,65,85,0.65); vertical-align: top; }
+    tbody tr:hover { background: rgba(224,122,95,0.06); }
+    tbody tr.hidden { display: none; }
+    .conf { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .conf.high { background: rgba(126,231,135,0.15); color: #9cf0a4; }
+    .conf.mid { background: rgba(244,162,97,0.15); color: #f6d5b8; }
+    .conf.low { background: rgba(139,156,179,0.15); color: #c5d0de; }
+    .region {
+      display: inline-block; font-size: 0.76rem; padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+    }
+    .region.me { background: rgba(244,162,97,0.12); color: var(--middle-east); }
+    .region.cau { background: rgba(233,196,106,0.12); color: var(--caucasus); }
+    .region.sea { background: rgba(42,157,143,0.12); color: var(--seasia); }
+    .region.sa { background: rgba(231,111,81,0.12); color: var(--southasia); }
+    .region.ea { background: rgba(94,179,255,0.12); color: var(--eastasia); }
+    .region.am { background: rgba(156,240,164,0.12); color: var(--americas); }
+    .region.cn { background: rgba(255,180,160,0.12); color: var(--china); }
+    .region.pol { background: rgba(210,168,255,0.12); color: var(--polar); }
+    .country-no {
+      display: inline-block; min-width: 1.8em; padding: 1px 6px; border-radius: 4px;
+      background: rgba(129,178,154,0.18); color: #9ee4d4; font-size: 0.82rem; font-weight: 600; text-align: center;
+    }
+    .cell-muted { color: var(--muted); font-size: 0.85rem; }
+    a { color: #79c0ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    details.plan {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 0 18px 14px; margin-bottom: 32px; box-shadow: var(--shadow);
+    }
+    details.plan summary { padding: 16px 0; cursor: pointer; font-weight: 600; color: var(--accent); }
+    details.plan ol { margin: 0; padding-left: 1.2rem; color: var(--muted); font-size: 0.9rem; }
+    details.plan li { margin-bottom: 8px; }
+    details.plan strong { color: var(--text); }
+    footer { margin-top: 28px; color: var(--muted); font-size: 0.85rem; }
+    .summary-table tbody td:first-child { font-weight: 600; white-space: nowrap; }
+    .link-cell { white-space: nowrap; }
+    .link-cell a { font-size: 0.86rem; }
+    .link-cell .link-search { color: var(--muted); font-size: 0.78rem; margin-left: 4px; }
+    .map-section {
+      margin-bottom: 36px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--panel); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .map-header {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+      gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border);
+    }
+    .map-header h2 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+    .map-header p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); max-width: 720px; }
+    .map-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .map-controls button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 14px; font-size: 0.86rem; cursor: pointer;
+    }
+    .map-controls button:hover { border-color: var(--accent-2); }
+    .map-controls button.active {
+      background: rgba(129,178,154,0.18); border-color: var(--accent-2); color: #9ee4d4;
+    }
+    #route-map { height: 520px; width: 100%; background: #0d1117; }
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 14px; padding: 10px 16px 14px;
+      font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--border);
+    }
+    .map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .map-legend i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; }
+    .leaflet-popup-content-wrapper {
+      background: var(--panel-2); color: var(--text); border-radius: 8px; box-shadow: var(--shadow);
+    }
+    .leaflet-popup-tip { background: var(--panel-2); }
+    .leaflet-popup-content { margin: 10px 12px; font-size: 0.88rem; line-height: 1.5; }
+    .popup-title { font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+    @media (max-width: 720px) { #route-map { height: 360px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>蕾儿乔什看世界 · 百国旅行行程</h1>
+      <p class="subtitle">
+        博主：<strong>蕾儿 &amp; 乔什</strong>（B站 <a href="https://space.bilibili.com/324086342" target="_blank" rel="noopener">@蕾儿乔什看世界</a>，mid 324086342）·
+        2021 年起 <strong>8 年 · 100 国</strong> 计划，另设 <strong>南北极穿越</strong> 支线。
+        截至 2026 年 8 月，百国序号约至 <strong>第 32 国危地马拉</strong>（抖音简介）；表格按视频标题「百国旅行第 N 国」整理。
+      </p>
+    </header>
+
+    <div class="cards">
+      <div class="card"><div class="label">计划</div><div class="value">8 年 · 100 国</div></div>
+      <div class="card"><div class="label">已发布序号</div><div class="value">1 – 32 国</div></div>
+      <div class="card"><div class="label">B 站粉丝</div><div class="value">约 123 万</div></div>
+      <div class="card"><div class="label">视频数</div><div class="value">约 412 集</div></div>
+      <div class="card"><div class="label">表格条目</div><div class="value" id="row-count">—</div></div>
+    </div>
+
+    <div class="note">
+      <strong>说明：</strong>
+      国序来自 B 站视频标题「百国旅行第 N 国-XX」；<strong>第 20 国标注为中国</strong>（青藏铁路/拉萨段，自印度陆路入境后计入百国序号）。
+      「南北极穿越」与百国序号部分重叠（如加拿大、古巴、墨西哥、美国）。
+      <strong>置信度：</strong>高 = 视频标题明确标注国序；中 = 系列/简介推断；低 = 尚未出片或仅社交媒体提及。
+      地点来自视频标题与合集简介，非官方逐日行程表。
+    </div>
+
+    <nav class="trip-nav">
+      <a href="#route-map-section">🗺 路线地图</a>
+      <a href="#phase-me">① 中东·高加索 1–10</a>
+      <a href="#phase-sea">② 东南亚 11–18</a>
+      <a href="#phase-sa">③ 南亚·印度洋 19–25</a>
+      <a href="#phase-ea">④ 东亚 26</a>
+      <a href="#phase-am">⑤ 美洲 27–32</a>
+      <a href="#phase-polar">⑥ 南北极穿越</a>
+      <a href="#summary">按国汇总</a>
+    </nav>
+
+    <section class="map-section" id="route-map-section">
+      <div class="map-header">
+        <div>
+          <h2>百国旅行路线地图</h2>
+          <p>按国序 1→32 标注代表城市；虚线为南北极穿越支线。点击标记可跳转 B 站对应系列（首集或搜索）。</p>
+        </div>
+        <div class="map-controls">
+          <button type="button" class="map-filter active" data-filter="all">全程</button>
+          <button type="button" class="map-filter" data-filter="me">中东·高加索</button>
+          <button type="button" class="map-filter" data-filter="sea">东南亚</button>
+          <button type="button" class="map-filter" data-filter="sa">南亚</button>
+          <button type="button" class="map-filter" data-filter="am">美洲</button>
+          <button type="button" class="map-filter" data-filter="pol">南北极</button>
+        </div>
+      </div>
+      <div id="route-map"></div>
+      <div class="map-legend">
+        <span><i style="background:#f4a261"></i>中东·高加索 1–10</span>
+        <span><i style="background:#2a9d8f"></i>东南亚 11–18</span>
+        <span><i style="background:#e76f51"></i>南亚 19–25</span>
+        <span><i style="background:#5eb3ff"></i>东亚 26</span>
+        <span><i style="background:#9cf0a4"></i>美洲 27–32</span>
+        <span><i style="background:#d2a8ff"></i>南北极穿越</span>
+      </div>
+    </section>
+
+    <details class="plan" open>
+      <summary>百国旅行国序速查（1–32，据 B 站视频标题）</summary>
+      <ol>
+        <li><strong>1 土耳其</strong> · 2 格鲁吉亚 · 3 亚美尼亚 · 4 伊朗 · 5 伊拉克 · 6 黎巴嫩 · 7 叙利亚 · 8 约旦 · 9 沙特 · 10 阿联酋</li>
+        <li><strong>11 泰国</strong> · 12 柬埔寨 · 13 老挝 · 14 缅甸 · 15 马来西亚 · 16 文莱 · 17 印尼 · 18 东帝汶</li>
+        <li><strong>19 印度</strong> · 20 中国（青藏段） · 21 尼泊尔 · 22 孟加拉 · 23 斯里兰卡 · 24 马尔代夫 · 25 越南</li>
+        <li><strong>26 日本</strong> · 27 美国 · 28 加拿大 · 29 墨西哥 · 30 古巴 · 31 伯利兹 · 32 危地马拉（进行中）</li>
+      </ol>
+    </details>
+
+    <div class="toolbar">
+      <label for="region-filter">区域</label>
+      <select id="region-filter">
+        <option value="all">全部</option>
+        <option value="me">中东·高加索</option>
+        <option value="sea">东南亚</option>
+        <option value="sa">南亚·印度洋</option>
+        <option value="ea">东亚</option>
+        <option value="am">美洲</option>
+        <option value="pol">南北极穿越</option>
+      </select>
+      <label for="conf-filter">置信度</label>
+      <select id="conf-filter">
+        <option value="all">全部</option>
+        <option value="high">仅高</option>
+        <option value="midup">含中及以上</option>
+      </select>
+      <input type="search" id="search" placeholder="搜索国序、国家、城市、系列名…" />
+    </div>
+
+    <section class="trip-section" id="phase-me">
+      <div class="trip-header">
+        <h2>① 中东 · 高加索 · 海湾</h2>
+        <span class="meta">百国第 1–10 国 · 约 2021–2023</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="me"><td><span class="country-no">1</span></td><td>土耳其</td><td>伊斯坦布尔、卡帕多奇亚、以弗所、安塔利亚、叙利亚边境、鬼村（Kayaköy）</td><td>百国第一国；另有番外「土耳其旅居 40 天」</td><td class="cell-muted">2021</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="cau"><td><span class="country-no">2</span></td><td>格鲁吉亚</td><td>第比利斯、梅斯蒂亚、监狱旅舍、石柱建筑、苏联废弃疗养院、硫磺浴</td><td>陆路进入高加索</td><td class="cell-muted">2021-10</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="cau"><td><span class="country-no">3</span></td><td>亚美尼亚</td><td>埃里温、纳卡战区、跨国火车头等舱</td><td>自驾 + 火车入境</td><td class="cell-muted">2021-12</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">4</span></td><td>伊朗</td><td>德黑兰、伊斯法罕、设拉子、里海海鲜市场、千年古城中餐厅</td><td>跨国大巴、海鲜狂买系列</td><td class="cell-muted">2021-12 – 2022</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">5</span></td><td>伊拉克</td><td>巴格达、埃尔比勒（小迪拜）、摩苏尔方向</td><td>夜访巴格达、房价等话题</td><td class="cell-muted">2022</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">6</span></td><td>黎巴嫩</td><td>贝鲁特、边境城市、巴勒斯坦难民营、以色列边境</td><td>2022 背包系列</td><td class="cell-muted">2022-08 – 09</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">7</span></td><td>叙利亚</td><td>大马士革、阿勒颇、霍姆斯、边境关卡</td><td>2022 叙利亚背包旅行</td><td class="cell-muted">2022-09 – 10</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">8</span></td><td>约旦</td><td>安曼、佩特拉、瓦迪拉姆（火星露营）</td><td>2022 约旦背包旅行</td><td class="cell-muted">2022-10 – 11</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">9</span></td><td>沙特阿拉伯</td><td>利雅得、吉达</td><td>100 元能买什么系列</td><td class="cell-muted">2022-12</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="me"><td><span class="country-no">10</span></td><td>阿联酋</td><td>迪拜、帆船酒店、中国城</td><td>从沙特坐大巴入境；穷游住帆船酒店</td><td class="cell-muted">2022-12 – 2023-01</td><td><span class="conf high">高</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="phase-sea">
+      <div class="trip-header">
+        <h2>② 东南亚</h2>
+        <span class="meta">百国第 11–18 国 · 约 2023–2024</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="sea"><td><span class="country-no">11</span></td><td>泰国</td><td>曼谷、芭提雅、清迈</td><td>街头美食、海景公寓、7000 元 vs 最便宜酒店</td><td class="cell-muted">2023-02 – 2024</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">12</span></td><td>柬埔寨</td><td>吴哥窟、金边、竹火车、暹粒</td><td>入境系列 9 集；500 天后回国特辑</td><td class="cell-muted">2023-02 – 04</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">13</span></td><td>老挝</td><td>万象、万荣、琅勃拉邦、南部、金三角</td><td>泼水节、200 元旅行团等</td><td class="cell-muted">2023-04 – 05</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">14</span></td><td>缅甸</td><td>仰光</td><td>体验「富有」的一天</td><td class="cell-muted">2023</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">15</span></td><td>马来西亚</td><td>吉隆坡、槟城、怡保、马六甲、仙本那</td><td>华人城市、海上吉普赛人</td><td class="cell-muted">2023-08 – 09</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">16</span></td><td>文莱</td><td>斯里巴加湾、油田/自然</td><td>神秘土豪国；国王买单</td><td class="cell-muted">2023-10</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">17</span></td><td>印度尼西亚</td><td>雅加达、布罗莫火山、伊真火山、科莫多、托莫洪、托拉查、巴布亚</td><td>9 集印尼系列</td><td class="cell-muted">2023-11 – 12</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sea"><td><span class="country-no">18</span></td><td>东帝汶</td><td>帝力、第二大城市</td><td>亚洲最年轻国家；陆路自印尼入境</td><td class="cell-muted">2023-12 – 2024-02</td><td><span class="conf high">高</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="phase-sa">
+      <div class="trip-header">
+        <h2>③ 南亚 · 印度洋</h2>
+        <span class="meta">百国第 19–25 国 · 约 2024</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="sa"><td><span class="country-no">19</span></td><td>印度</td><td>新德里、阿格拉（泰姬陵）、孟买、达拉维贫民窟、恒河水</td><td>9 集印度系列；火车各等级体验</td><td class="cell-muted">2024-03</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="cn"><td><span class="country-no">20</span></td><td>中国</td><td>青藏铁路、拉萨（最高海拔火车头等舱）</td><td>百国第 20 国标注；印度→尼泊尔途中计入</td><td class="cell-muted">2024-03</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sa"><td><span class="country-no">21</span></td><td>尼泊尔</td><td>加德满都、卢卡拉、珠峰 EBC、世界最危险机场</td><td>14 天珠峰徒步全记录</td><td class="cell-muted">2024-03 – 05</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sa"><td><span class="country-no">22</span></td><td>孟加拉国</td><td>达卡</td><td>世界最「脏乱」首都；1000 元消费</td><td class="cell-muted">2024-06</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sa"><td><span class="country-no">23</span></td><td>斯里兰卡</td><td>科伦坡、破产国家体验、最贵酒店</td><td>破产国家系列</td><td class="cell-muted">2024-07</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sa"><td><span class="country-no">24</span></td><td>马尔代夫</td><td>马累、Fulidhoo 居民岛、白马庄园、班度士岛</td><td>50000/天 最贵酒店开箱</td><td class="cell-muted">2024-08</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="sa"><td><span class="country-no">25</span></td><td>越南</td><td>河内、友谊关出境、胡志明市、豪华过夜大巴、游艇总统套房</td><td>6 集越南系列</td><td class="cell-muted">2024-10 – 11</td><td><span class="conf high">高</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="phase-ea">
+      <div class="trip-header">
+        <h2>④ 东亚</h2>
+        <span class="meta">百国第 26 国 · 2025</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="ea"><td><span class="country-no">26</span></td><td>日本</td><td>东京、秋叶原、镰仓、灌篮高手取景、女仆咖啡馆</td><td>多集日本系列</td><td class="cell-muted">2025-02</td><td><span class="conf high">高</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="phase-am">
+      <div class="trip-header">
+        <h2>⑤ 美洲 · 中美洲</h2>
+        <span class="meta">百国第 27–32 国 · 2025–2026 · 与「南北极穿越」重叠</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="am"><td><span class="country-no">27</span></td><td>美国</td><td>纽约、华盛顿、洛杉矶、芝加哥、拉斯维加斯、阿拉斯加（北极）</td><td>南北极穿越 0–15 集；百国第 27 国</td><td class="cell-muted">2025</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">28</span></td><td>加拿大</td><td>温哥华、班夫、落基山、豪华卧铺火车</td><td>南北极穿越 4 集；百国第 28 国（路线推断）</td><td class="cell-muted">2025-04</td><td><span class="conf mid">中</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">29</span></td><td>墨西哥</td><td>美墨边境、蒂华纳、亡灵节、危险城市</td><td>南北极穿越 16–22 集</td><td class="cell-muted">2025-11 – 2026-02</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">30</span></td><td>古巴</td><td>哈瓦那、农村</td><td>南北极穿越 20 集；百国第 30 国（路线推断）</td><td class="cell-muted">2025-12</td><td><span class="conf mid">中</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">31</span></td><td>伯利兹</td><td>贝尔莫潘、未建交小国</td><td>南北极穿越 23–24 集；抖音简介第 31 国</td><td class="cell-muted">2026-02 – 03</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">32</span></td><td>危地马拉</td><td>（进行中）</td><td>抖音简介第 32 国；B 站最新南美内容</td><td class="cell-muted">2026</td><td><span class="conf mid">中</span></td></tr>
+            <tr data-region="am"><td><span class="country-no">—</span></td><td>巴拿马</td><td>巴拿马城（直播中提及）</td><td>2026-05 直播「在巴拿马了」；或第 33 国候选</td><td class="cell-muted">2026-05</td><td><span class="conf low">低</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="phase-polar">
+      <div class="trip-header">
+        <h2>⑥ 南北极穿越（支线）</h2>
+        <span class="meta">2025 起 · 纵贯美洲并计划抵南极</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>阶段</th><th>国家/地区</th><th>城市 / 地点</th><th>视频备注</th><th>时段</th><th>B站</th><th>置信度</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-region="pol"><td class="cell-muted">北极</td><td>美国（阿拉斯加）</td><td>北极、因纽特人狩猎</td><td>南北极穿越（1 集）</td><td class="cell-muted">2025</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">北美</td><td>加拿大</td><td>温哥华、落基山、卧铺火车</td><td>（3–4 集）</td><td class="cell-muted">2025-04</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">北美</td><td>美国</td><td>纽约、华盛顿、芝加哥、LA、拉斯维加斯、农村</td><td>（0–15 集）</td><td class="cell-muted">2025</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">中美</td><td>墨西哥</td><td>边境墙、亡灵节、100 小时体验</td><td>（16–22 集）</td><td class="cell-muted">2025-11+</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">加勒比</td><td>古巴</td><td>哈瓦那、农村</td><td>（20 集）</td><td class="cell-muted">2025-12</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">中美</td><td>伯利兹等</td><td>未建交小国</td><td>（23–24 集）</td><td class="cell-muted">2026</td><td><span class="conf high">高</span></td></tr>
+            <tr data-region="pol"><td class="cell-muted">南极</td><td>南极洲</td><td>（计划中）</td><td>系列目标：纵贯南北极</td><td class="cell-muted">待定</td><td><span class="conf low">低</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="trip-section" id="summary">
+      <div class="trip-header">
+        <h2>按国家汇总</h2>
+        <span class="meta">32 国 + 支线 · 点击表头可排序（国序）</span>
+      </div>
+      <div class="table-wrap">
+        <table class="summary-table data-table" id="summary-table">
+          <thead>
+            <tr>
+              <th>国序</th><th>国家</th><th>区域</th><th>代表地点</th><th>百国/支线</th><th>B站</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      数据来源：B 站 <a href="https://space.bilibili.com/324086342" target="_blank" rel="noopener">蕾儿乔什看世界</a> 公开视频标题与简介（2026-08 整理）。
+      国序以 UP 主标注为准；第 28/30 国依据路线与南北极穿越系列推断为加拿大/古巴。
+      B 站链接列：有 BV 号则直链首集/代表视频，否则链至站内搜索；地图坐标为代表城市，非精确 GPS 轨迹。
+    </footer>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    (function () {
+      const BILI_MID = "324086342";
+      const COUNTRY_LINKS = {
+        1: { kw: "百国旅行第一国-土耳其（1）" },
+        2: { bvid: "BV1Cu411f7T4", kw: "百国旅行第二国-格鲁吉亚（1）" },
+        3: { kw: "百国旅行第三国-亚美尼亚（1）" },
+        4: { kw: "百国旅行第四国-伊朗（1）" },
+        5: { kw: "百国旅行第五国-伊拉克（1）" },
+        6: { kw: "百国旅行第六国-黎巴嫩（1）" },
+        7: { kw: "百国旅行第七国-叙利亚（1）" },
+        8: { kw: "百国旅行第八国-约旦（1）" },
+        9: { kw: "百国旅行第九国-沙特（1）" },
+        10: { kw: "百国旅行第十国-阿联酋（1）" },
+        11: { kw: "百国旅行第11国-泰国（1）" },
+        12: { bvid: "BV1SM41177e6", kw: "百国旅行第12国-柬埔寨（1）" },
+        13: { kw: "百国旅行第13国-老挝（1）" },
+        14: { bvid: "BV1rV4y1U7Lc", kw: "百国旅行第14国-缅甸（1）" },
+        15: { bvid: "BV1Up4y1j7XR", kw: "百国旅行第15国-马来西亚（1）" },
+        16: { kw: "百国旅行第16国-文莱（1）" },
+        17: { kw: "百国旅行第17国-印尼（1）" },
+        18: { kw: "百国旅行第18国-东帝汶（1）" },
+        19: { kw: "百国旅行第19国-印度（1）" },
+        20: { kw: "百国旅行第20国-中国（1）" },
+        21: { kw: "百国旅行第21国-尼泊尔（1）" },
+        22: { kw: "百国旅行第22国-孟加拉（1）" },
+        23: { kw: "百国旅行第23国-斯里兰卡（1）" },
+        24: { bvid: "BV1JH4y1c754", kw: "百国旅行第24国-马尔代夫（1）" },
+        25: { bvid: "BV1SXxHeTERq", kw: "百国旅行第25国-越南（1）" },
+        26: { bvid: "BV1NoBuYgEy3", kw: "百国旅行第26国-日本（1）" },
+        27: { bvid: "BV1nCNkzQEGP", kw: "首次探访美国 南北极穿越" },
+        28: { bvid: "BV1cuLdzUEMf", kw: "百国旅行第28国-加拿大" },
+        29: { bvid: "BV1h5SEB8EmQ", kw: "从美国进入墨西哥最危险的城市" },
+        30: { bvid: "BV16FvrBTEp4", kw: "百国旅行第30国-古巴" },
+        31: { kw: "百国旅行第31国-伯利兹" },
+        32: { kw: "媒体不会告诉你的 南美最危险国家" }
+      };
+
+      const POLAR_LINKS = {
+        "美国（阿拉斯加）": { kw: "到达北极 南北极穿越" },
+        "加拿大": { bvid: "BV1cuLdzUEMf", kw: "南北极穿越 温哥华" },
+        "美国": { bvid: "BV1nCNkzQEGP", kw: "南北极穿越 华盛顿" },
+        "墨西哥": { bvid: "BV1h5SEB8EmQ", kw: "墨西哥 南北极穿越" },
+        "古巴": { bvid: "BV16FvrBTEp4", kw: "古巴 南北极穿越" },
+        "伯利兹等": { kw: "未和我国建交 南北极穿越" }
+      };
+
+      function bilibiliUrl(entry) {
+        if (entry.bvid) return "https://www.bilibili.com/video/" + entry.bvid + "/";
+        return "https://search.bilibili.com/all?keyword=" + encodeURIComponent("蕾儿乔什 " + entry.kw);
+      }
+
+      function linkCellHtml(entry) {
+        if (!entry) return "<td class=\"link-cell cell-muted\">—</td>";
+        var main = bilibiliUrl(entry);
+        var label = entry.bvid ? "▶ 首集" : "🔍 搜索";
+        var space = "https://space.bilibili.com/" + BILI_MID + "/search?keyword=" + encodeURIComponent(entry.kw);
+        return "<td class=\"link-cell\"><a href=\"" + main + "\" target=\"_blank\" rel=\"noopener\">" + label + "</a>" +
+          "<a class=\"link-search\" href=\"" + space + "\" target=\"_blank\" rel=\"noopener\" title=\"在 UP 主页搜索\">空间</a></td>";
+      }
+
+      function getCountryNo(row) {
+        var el = row.querySelector(".country-no");
+        if (!el) return null;
+        var n = parseInt(el.textContent.trim(), 10);
+        return isNaN(n) ? null : n;
+      }
+
+      document.querySelectorAll(".data-table tbody tr").forEach(function (row) {
+        if (row.closest("#summary-table")) return;
+        var no = getCountryNo(row);
+        var conf = row.querySelector(".conf");
+        var entry = null;
+        if (no && COUNTRY_LINKS[no]) entry = COUNTRY_LINKS[no];
+        else if (row.closest("#phase-polar")) {
+          var country = row.cells[1] ? row.cells[1].textContent.trim() : "";
+          entry = POLAR_LINKS[country] || null;
+        }
+        if (conf) conf.insertAdjacentHTML("beforebegin", linkCellHtml(entry));
+        else row.insertAdjacentHTML("beforeend", linkCellHtml(entry));
+      });
+
+      const regionFilter = document.getElementById("region-filter");
+      const confFilter = document.getElementById("conf-filter");
+      const searchInput = document.getElementById("search");
+
+      const regionMap = {
+        me: "中东·高加索", cau: "高加索", sea: "东南亚", sa: "南亚",
+        ea: "东亚", am: "美洲", cn: "中国段", pol: "南北极"
+      };
+
+      const summaryData = [
+        [1,"土耳其","me","伊斯坦布尔、卡帕多奇亚","百国"],
+        [2,"格鲁吉亚","cau","第比利斯、梅斯蒂亚","百国"],
+        [3,"亚美尼亚","cau","埃里温、纳卡","百国"],
+        [4,"伊朗","me","德黑兰、设拉子","百国"],
+        [5,"伊拉克","me","巴格达、埃尔比勒","百国"],
+        [6,"黎巴嫩","me","贝鲁特","百国"],
+        [7,"叙利亚","me","大马士革、阿勒颇","百国"],
+        [8,"约旦","me","安曼、佩特拉","百国"],
+        [9,"沙特","me","利雅得","百国"],
+        [10,"阿联酋","me","迪拜","百国"],
+        [11,"泰国","sea","曼谷、清迈","百国"],
+        [12,"柬埔寨","sea","吴哥窟","百国"],
+        [13,"老挝","sea","万象、万荣","百国"],
+        [14,"缅甸","sea","仰光","百国"],
+        [15,"马来西亚","sea","吉隆坡、仙本那","百国"],
+        [16,"文莱","sea","斯里巴加湾","百国"],
+        [17,"印尼","sea","雅加达、科莫多","百国"],
+        [18,"东帝汶","sea","帝力","百国"],
+        [19,"印度","sa","新德里、孟买","百国"],
+        [20,"中国","cn","青藏铁路、拉萨","百国"],
+        [21,"尼泊尔","sa","加德满都、珠峰","百国"],
+        [22,"孟加拉","sa","达卡","百国"],
+        [23,"斯里兰卡","sa","科伦坡","百国"],
+        [24,"马尔代夫","sa","马累","百国"],
+        [25,"越南","sa","河内、胡志明市","百国"],
+        [26,"日本","ea","东京、镰仓","百国"],
+        [27,"美国","am","纽约、阿拉斯加","百国+南北极"],
+        [28,"加拿大","am","温哥华、班夫","百国+南北极"],
+        [29,"墨西哥","am","边境、亡灵节","百国+南北极"],
+        [30,"古巴","am","哈瓦那","百国+南北极"],
+        [31,"伯利兹","am","贝尔莫潘","百国+南北极"],
+        [32,"危地马拉","am","进行中","百国"]
+      ];
+
+      const summaryBody = document.getElementById("summary-body");
+      summaryData.forEach(function (item) {
+        var tr = document.createElement("tr");
+        tr.dataset.region = item[2];
+        tr.innerHTML =
+          "<td><span class=\"country-no\">" + item[0] + "</span></td>" +
+          "<td>" + item[1] + "</td>" +
+          "<td><span class=\"region " + item[2] + "\">" + (regionMap[item[2]] || item[2]) + "</span></td>" +
+          "<td class=\"cell-muted\">" + item[3] + "</td>" +
+          "<td>" + item[4] + "</td>";
+        tr.insertAdjacentHTML("beforeend", linkCellHtml(COUNTRY_LINKS[item[0]]));
+        summaryBody.appendChild(tr);
+      });
+
+      document.getElementById("row-count").textContent = document.querySelectorAll(".data-table tbody tr").length;
+
+      function confRank(row) {
+        var el = row.querySelector(".conf");
+        if (!el) return 0;
+        if (el.classList.contains("high")) return 3;
+        if (el.classList.contains("mid")) return 2;
+        return 1;
+      }
+
+      function applyFilters() {
+        var region = regionFilter.value;
+        var conf = confFilter.value;
+        var q = searchInput.value.trim().toLowerCase();
+
+        document.querySelectorAll(".data-table tbody tr").forEach(function (row) {
+          var r = row.dataset.region || "";
+          var text = row.textContent.toLowerCase();
+          var c = confRank(row);
+          var show = true;
+          if (region !== "all" && r !== region && !(region === "me" && r === "cau")) show = false;
+          if (conf === "high" && c < 3) show = false;
+          if (conf === "midup" && c < 2) show = false;
+          if (q && !text.includes(q)) show = false;
+          row.classList.toggle("hidden", !show);
+        });
+      }
+
+      regionFilter.addEventListener("change", applyFilters);
+      confFilter.addEventListener("change", applyFilters);
+      searchInput.addEventListener("input", applyFilters);
+
+      /* ---- Leaflet map ---- */
+      var phaseColors = { me: "#f4a261", sea: "#2a9d8f", sa: "#e76f51", ea: "#5eb3ff", am: "#9cf0a4", pol: "#d2a8ff", cn: "#ffb4a0" };
+      var mapPhase = { 1:"me",2:"cau",3:"cau",4:"me",5:"me",6:"me",7:"me",8:"me",9:"me",10:"me",
+        11:"sea",12:"sea",13:"sea",14:"sea",15:"sea",16:"sea",17:"sea",18:"sea",
+        19:"sa",20:"cn",21:"sa",22:"sa",23:"sa",24:"sa",25:"sa",26:"ea",
+        27:"am",28:"am",29:"am",30:"am",31:"am",32:"am" };
+
+      var routePoints = [
+        { no:1, lat:41.008, lng:28.978, name:"伊斯坦布尔", country:"土耳其" },
+        { no:2, lat:41.715, lng:44.827, name:"第比利斯", country:"格鲁吉亚" },
+        { no:3, lat:40.179, lng:44.515, name:"埃里温", country:"亚美尼亚" },
+        { no:4, lat:35.689, lng:51.389, name:"德黑兰", country:"伊朗" },
+        { no:5, lat:33.315, lng:44.366, name:"巴格达", country:"伊拉克" },
+        { no:6, lat:33.893, lng:35.501, name:"贝鲁特", country:"黎巴嫩" },
+        { no:7, lat:33.513, lng:36.276, name:"大马士革", country:"叙利亚" },
+        { no:8, lat:31.945, lng:35.928, name:"安曼", country:"约旦" },
+        { no:9, lat:24.713, lng:46.675, name:"利雅得", country:"沙特" },
+        { no:10, lat:25.204, lng:55.271, name:"迪拜", country:"阿联酋" },
+        { no:11, lat:13.756, lng:100.502, name:"曼谷", country:"泰国" },
+        { no:12, lat:13.363, lng:103.860, name:"暹粒", country:"柬埔寨" },
+        { no:13, lat:17.975, lng:102.633, name:"万象", country:"老挝" },
+        { no:14, lat:16.866, lng:96.195, name:"仰光", country:"缅甸" },
+        { no:15, lat:3.139, lng:101.686, name:"吉隆坡", country:"马来西亚" },
+        { no:16, lat:4.903, lng:114.942, name:"斯里巴加湾", country:"文莱" },
+        { no:17, lat:-6.208, lng:106.845, name:"雅加达", country:"印尼" },
+        { no:18, lat:-8.556, lng:125.573, name:"帝力", country:"东帝汶" },
+        { no:19, lat:28.613, lng:77.209, name:"新德里", country:"印度" },
+        { no:20, lat:29.652, lng:91.172, name:"拉萨", country:"中国" },
+        { no:21, lat:27.717, lng:85.324, name:"加德满都", country:"尼泊尔" },
+        { no:22, lat:23.810, lng:90.413, name:"达卡", country:"孟加拉" },
+        { no:23, lat:6.927, lng:79.861, name:"科伦坡", country:"斯里兰卡" },
+        { no:24, lat:4.175, lng:73.509, name:"马累", country:"马尔代夫" },
+        { no:25, lat:21.028, lng:105.854, name:"河内", country:"越南" },
+        { no:26, lat:35.676, lng:139.650, name:"东京", country:"日本" },
+        { no:27, lat:40.713, lng:-74.006, name:"纽约", country:"美国" },
+        { no:28, lat:49.283, lng:-123.121, name:"温哥华", country:"加拿大" },
+        { no:29, lat:32.515, lng:-117.038, name:"蒂华纳", country:"墨西哥" },
+        { no:30, lat:23.114, lng:-82.367, name:"哈瓦那", country:"古巴" },
+        { no:31, lat:17.251, lng:-88.759, name:"贝尔莫潘", country:"伯利兹" },
+        { no:32, lat:14.634, lng:-90.507, name:"危地马拉城", country:"危地马拉" }
+      ];
+
+      var polarPoints = [
+        { lat:71.291, lng:-156.789, name:"阿拉斯加北极", country:"美国", note:"南北极穿越（1）" },
+        { lat:49.283, lng:-123.121, name:"温哥华", country:"加拿大" },
+        { lat:40.713, lng:-74.006, name:"纽约", country:"美国" },
+        { lat:32.515, lng:-117.038, name:"墨西哥边境", country:"墨西哥" },
+        { lat:23.114, lng:-82.367, name:"哈瓦那", country:"古巴" },
+        { lat:17.251, lng:-88.759, name:"伯利兹", country:"伯利兹" },
+        { lat:-54.801, lng:-68.303, name:"乌斯怀亚", country:"南极门户", note:"计划抵南极" }
+      ];
+
+      routePoints.forEach(function (p) {
+        p.phase = mapPhase[p.no] || "me";
+        p.link = COUNTRY_LINKS[p.no];
+      });
+
+      function popupHtml(p) {
+        var url = p.link ? bilibiliUrl(p.link) : "#";
+        return "<div class=\"popup-title\">第" + (p.no || "—") + "国 · " + p.country + "</div>" +
+          "<div>" + p.name + "</div>" +
+          (p.note ? "<div style=\"color:#93a4bd;margin-top:4px\">" + p.note + "</div>" : "") +
+          (p.link ? "<div style=\"margin-top:6px\"><a href=\"" + url + "\" target=\"_blank\" rel=\"noopener\">B站视频 →</a></div>" : "");
+      }
+
+      var map = L.map("route-map", { worldCopyJump: true, scrollWheelZoom: true });
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; OSM &copy; CARTO',
+        subdomains: "abcd", maxZoom: 19
+      }).addTo(map);
+      var layerGroup = L.layerGroup().addTo(map);
+
+      function pointVisible(p, filter) {
+        if (filter === "all") return true;
+        if (filter === "pol") return false;
+        if (filter === "me") return p.phase === "me" || p.phase === "cau";
+        if (filter === "sa") return p.phase === "sa" || p.phase === "cn";
+        return p.phase === filter;
+      }
+
+      function renderMap(filter) {
+        layerGroup.clearLayers();
+        var bounds = [];
+        var showMain = filter !== "pol";
+        var showPolar = filter === "all" || filter === "pol" || filter === "am";
+
+        if (showMain) {
+          var visible = routePoints.filter(function (p) { return pointVisible(p, filter); });
+          if (visible.length >= 2) {
+            var latlngs = visible.map(function (p) { return [p.lat, p.lng]; });
+            L.polyline(latlngs, { color: phaseColors[visible[0].phase] || "#888", weight: 3, opacity: 0.75 }).addTo(layerGroup);
+          }
+          visible.forEach(function (p) {
+            bounds.push([p.lat, p.lng]);
+            var color = phaseColors[p.phase] || "#888";
+            L.circleMarker([p.lat, p.lng], {
+              radius: 6, color: "#fff", fillColor: color, fillOpacity: 0.92, weight: 1.5
+            }).addTo(layerGroup).bindPopup(popupHtml(p));
+          });
+        }
+
+        if (showPolar) {
+          var polLatlngs = polarPoints.map(function (p) { return [p.lat, p.lng]; });
+          L.polyline(polLatlngs, { color: phaseColors.pol, weight: 3, opacity: 0.65, dashArray: "8 6" }).addTo(layerGroup);
+          polarPoints.forEach(function (p) {
+            bounds.push([p.lat, p.lng]);
+            L.circleMarker([p.lat, p.lng], {
+              radius: 5, color: phaseColors.pol, fillColor: phaseColors.pol, fillOpacity: 0.85, weight: 1.5
+            }).addTo(layerGroup).bindPopup(
+              "<div class=\"popup-title\">南北极穿越</div><div>" + p.name + " · " + p.country + "</div>" +
+              (p.note ? "<div style=\"color:#93a4bd\">" + p.note + "</div>" : "")
+            );
+          });
+        }
+
+        if (bounds.length) map.fitBounds(bounds, { padding: [36, 36], maxZoom: filter === "sea" ? 5 : 3 });
+      }
+
+      document.querySelectorAll(".map-filter").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".map-filter").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderMap(btn.getAttribute("data-filter"));
+        });
+      });
+      renderMap("all");
+    })();
+  </script>
+</body>
+</html>
